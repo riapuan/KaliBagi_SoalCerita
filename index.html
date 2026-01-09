@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Detective: Story Mission</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #f0f4f8; }
+        .card { transition: all 0.3s ease; }
+        .nav-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .hidden-screen { display: none; }
+        .explanation-box { animation: slideIn 0.4s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        input[type="radio"]:checked + span { background-color: #1e3a8a; color: white; border-color: #1e3a8a; }
+        .gender-female input[type="radio"]:checked + span { background-color: #be185d; border-color: #be185d; }
+        .id-text { font-style: italic; font-size: 0.75rem; color: #64748b; display: block; margin-top: 2px; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- LANGUAGE TOGGLE -->
+    <div class="fixed top-4 right-4 z-50">
+        <button onclick="toggleLanguage()" class="bg-white border-2 border-blue-900 px-4 py-2 rounded-full font-bold text-blue-900 hover:bg-blue-50 shadow-md flex items-center gap-2">
+            <span id="lang-text">ID / EN</span>
+        </button>
+    </div>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="max-w-md w-full bg-white rounded-3xl shadow-2xl p-8 border-b-8 border-blue-900">
+        <h1 id="ui-title" class="text-3xl font-bold text-blue-900 mb-2 text-center">Mission: Story Master</h1>
+        <p id="ui-welcome" class="text-gray-600 mb-8 text-center">Master 30 story mysteries in the city!</p>
+        <div class="space-y-4 mb-8">
+            <div>
+                <label id="ui-label-name" class="block text-sm font-bold text-slate-700 mb-1">Detective Name</label>
+                <input type="text" id="input-name" placeholder="Enter name..." class="w-full p-3 rounded-xl border-2 border-slate-200 focus:border-blue-900 transition-all">
+            </div>
+            <div>
+                <label id="ui-label-gender" class="block text-sm font-bold text-slate-700 mb-1">Gender</label>
+                <div class="flex gap-4">
+                    <label class="flex-1 cursor-pointer"><input type="radio" name="gender" value="Laki-laki" class="hidden" checked><span class="block text-center p-3 rounded-xl border-2 border-slate-200 font-semibold text-slate-600">Male</span></label>
+                    <label class="flex-1 cursor-pointer gender-female"><input type="radio" name="gender" value="Perempuan" class="hidden"><span class="block text-center p-3 rounded-xl border-2 border-slate-200 font-semibold text-slate-600">Female</span></label>
+                </div>
+            </div>
+        </div>
+        <button onclick="startGame()" id="ui-btn-start" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-4 rounded-2xl shadow-lg transition-colors">Start Mission</button>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="game-screen" class="max-w-3xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden hidden-screen">
+        <div class="bg-blue-900 p-6 text-white flex justify-between items-center">
+            <div><span id="player-greeting" class="text-xs font-bold uppercase tracking-widest text-blue-300">DETECTIVE</span><h2 id="question-category" class="text-xl font-bold">Category</h2></div>
+            <div class="text-right"><span class="block text-xs opacity-75 text-emerald-300" id="level-tag">Level</span><span id="question-number" class="text-xl font-bold">1 / 30</span></div>
+        </div>
+        <div class="w-full h-2 bg-gray-200"><div id="progress" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div></div>
+        <div class="p-8">
+            <div id="retry-alert" class="hidden mb-4 p-3 bg-orange-100 text-orange-700 rounded-xl text-center font-bold text-sm">⚠️ <span id="ui-retry-text">Incorrect! 1 more chance.</span></div>
+            <p id="question-text" class="text-xl text-slate-800 font-semibold mb-6">Loading...</p>
+            <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+            <div id="pembahasan-container" class="hidden mb-6">
+                <div id="feedback-pill" class="inline-block px-4 py-1 rounded-full text-sm font-bold mb-2"></div>
+                <div class="explanation-box bg-slate-50 border-l-4 border-blue-500 p-4 rounded-r-xl"><h4 id="ui-analysis-title" class="font-bold text-blue-900 mb-1">🔍 Analysis:</h4><p id="explanation-text" class="text-slate-600 text-sm leading-relaxed"></p></div>
+            </div>
+            <div class="flex justify-between items-center border-t pt-6">
+                <button id="prev-btn" onclick="goToPrev()" class="nav-btn px-6 py-2 rounded-xl border-2 border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition-all">Back</button>
+                <button id="next-btn" onclick="goToNext()" class="nav-btn px-6 py-2 rounded-xl bg-blue-900 text-white font-bold hover:bg-blue-800 transition-all">Next</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULT SCREEN -->
+    <div id="result-screen" class="max-w-md w-full bg-white rounded-3xl shadow-2xl p-10 text-center hidden-screen">
+        <h2 id="ui-result-title" class="text-3xl font-bold text-blue-900 mb-4">Mission Complete!</h2>
+        <div class="bg-blue-50 rounded-2xl p-6 mb-8 flex justify-around items-center">
+            <div><span id="ui-score-label" class="block text-xs font-bold text-blue-800">SCORE</span><span id="final-score" class="text-4xl font-black text-blue-900">0</span></div>
+            <div class="h-12 w-px bg-blue-200"></div>
+            <div><span id="ui-accuracy-label" class="block text-xs font-bold text-blue-800">ACCURACY</span><span id="final-accuracy" class="text-4xl font-black text-blue-900">0%</span></div>
+        </div>
+        <p class="text-gray-600 mb-8" id="final-message">Well done!</p>
+        <button onclick="location.reload()" id="ui-btn-restart" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-4 rounded-2xl shadow-lg transition-colors">Play Again</button>
+    </div>
+
+    <script>
+        let playerName = "";
+        let currentLang = 'en';
+        let attemptsCount = 0;
+        let userAnswers = [];
+        let currentQuestion = 0;
+        let wrongChoices = [];
+
+        const questions = [
+            // PART 1: EASY (1-10)
+            { level: {en:"Easy", id:"Mudah"}, category: {en:"Inventory", id:"Inventori"}, text: {en:"3 kg of apples. Each kg has 5 apples. Total?", id:"3 kg apel. Tiap kg berisi 5 apel. Total?"}, options: [{en:"15", id:"15"}, {en:"8", id:"8"}, {en:"10", id:"10"}, {en:"12", id:"12"}], correct: 0, pembahasan: {en:"3 x 5 = 15.", id:"3 x 5 = 15."} },
+            { level: {en:"Easy", id:"Mudah"}, category: {en:"Sharing", id:"Berbagi"}, text: {en:"20 candies shared by 4 kids equally. Each?", id:"20 permen bagi 4 anak sama banyak. Tiap anak?"}, options: [{en:"4", id:"4"}, {en:"5", id:"5"}, {en:"6", id:"6"}, {en:"10", id:"10"}], correct: 1, pembahasan: {en:"20 / 4 = 5.", id:"20 / 4 = 5."} },
+            { level: {en:"Easy", id:"Mudah"}, category: {en:"Cars", id:"Mobil"}, text: {en:"4 wheels on a car. If 5 cars, how many wheels?", id:"Sebuah mobil ada 4 roda. Jika ada 5 mobil, berapa roda?"}, options: [{en:"20", id:"20"}, {en:"9", id:"9"}, {en:"16", id:"16"}, {en:"25", id:"25"}], correct: 0, pembahasan: {en:"4 x 5 = 20.", id:"4 x 5 = 20."} },
+            { level: {en:"Easy", id:"Mudah"}, category: {en:"Storage", id:"Penyimpanan"}, text: {en:"15 pencils put in 3 boxes equally. Each?", id:"15 pensil dimasukkan ke 3 kotak sama rata. Isi tiap?"}, options: [{en:"3", id:"3"}, {en:"15", id:"15"}, {en:"5", id:"5"}, {en:"10", id:"10"}], correct: 2, pembahasan: {en:"15 / 3 = 5.", id:"15 / 3 = 5."} },
+            { level: {en:"Easy", id:"Mudah"}, category: {en:"Shopping", id:"Belanja"}, text: {en:"2 snacks, each 3,000. Total price?", id:"2 snack, tiap snack 3.000. Total harga?"}, options: [{en:"5,000", id:"5.000"}, {en:"6,000", id:"6.000"}, {en:"9,000", id:"9.000"}, {en:"3,000", id:"3.000"}], correct: 1, pembahasan: {en:"2 x 3,000 = 6,000.", id:"2 x 3.000 = 6.000."} },
+            { level: {en:"Easy", id:"Mudah"}, category: {en:"Pizza", id:"Pizza"}, text: {en:"12 slices for 4 kids. How many each?", id:"12 potong buat 4 anak. Berapa potong tiap anak?"}, options: [{en:"3", id:"3"}, {en:"4", id:"4"}, {en:"8", id:"8"}, {en:"6", id:"6"}], correct: 0, pembahasan: {en:"12 / 4 = 3.", id:"12 / 4 = 3."} },
+            { level: {en:"Easy", id:"Mudah"}, category: {en:"Fingers", id:"Jari"}, text: {en:"5 hands, each has 5 fingers. Total?", id:"5 tangan, tiap tangan 5 jari. Total?"}, options: [{en:"25", id:"25"}, {en:"10", id:"10"}, {en:"15", id:"15"}, {en:"20", id:"20"}], correct: 0, pembahasan: {en:"5 x 5 = 25.", id:"5 x 5 = 25."} },
+            { level: {en:"Easy", id:"Mudah"}, category: {en:"Oranges", id:"Jeruk"}, text: {en:"18 oranges shared into 2 baskets. Each?", id:"18 jeruk bagi ke 2 keranjang. Isi tiap?"}, options: [{en:"9", id:"9"}, {en:"16", id:"16"}, {en:"10", id:"10"}, {en:"8", id:"8"}], correct: 0, pembahasan: {en:"18 / 2 = 9.", id:"18 / 2 = 9."} },
+            { level: {en:"Easy", id:"Mudah"}, category: {en:"Chairs", id:"Kursi"}, text: {en:"10 rows, each has 2 chairs. Total?", id:"10 baris, tiap baris 2 kursi. Total?"}, options: [{en:"12", id:"12"}, {en:"20", id:"20"}, {en:"8", id:"8"}, {en:"10", id:"10"}], correct: 1, pembahasan: {en:"10 x 2 = 20.", id:"10 x 2 = 20."} },
+            { level: {en:"Easy", id:"Mudah"}, category: {en:"Remainder", id:"Sisa"}, text: {en:"13 marbles among 3 kids. Remainder?", id:"13 kelereng bagi 3 anak. Sisa?"}, options: [{en:"1", id:"1"}, {en:"2", id:"2"}, {en:"0", id:"0"}, {en:"3", id:"3"}], correct: 0, pembahasan: {en:"3 x 4 = 12. 13 - 12 = 1.", id:"3 x 4 = 12. 13 - 12 = 1."} },
+
+            // PART 2: MEDIUM (11-20)
+            { level: {en:"Medium", id:"Sedang"}, category: {en:"Donuts", id:"Donat"}, text: {en:"15 boxes, each has 12 donuts. Total?", id:"15 kotak, tiap kotak 12 donat. Total?"}, options: [{en:"180", id:"180"}, {en:"150", id:"150"}, {en:"160", id:"160"}, {en:"170", id:"170"}], correct: 0, pembahasan: {en:"15 x 12 = 180.", id:"15 x 12 = 180."} },
+            { level: {en:"Medium", id:"Sedang"}, category: {en:"Bus", id:"Bus"}, text: {en:"144 students share 6 buses. Each?", id:"144 siswa bagi 6 bus. Tiap bus?"}, options: [{en:"22", id:"22"}, {en:"24", id:"24"}, {en:"26", id:"26"}, {en:"34", id:"34"}], correct: 1, pembahasan: {en:"144 / 6 = 24.", id:"144 / 6 = 24."} },
+            { level: {en:"Medium", id:"Sedang"}, category: {en:"Theater", id:"Teater"}, text: {en:"24 rows, each has 10 chairs. Total?", id:"24 baris, tiap baris 10 kursi. Total?"}, options: [{en:"240", id:"240"}, {en:"24", id:"24"}, {en:"200", id:"200"}, {en:"120", id:"120"}], correct: 0, pembahasan: {en:"24 x 10 = 240.", id:"24 x 10 = 240."} },
+            { level: {en:"Medium", id:"Sedang"}, category: {en:"Jars", id:"Botol"}, text: {en:"250 marbles in 5 jars. Each?", id:"250 kelereng di 5 botol. Tiap botol?"}, options: [{en:"25", id:"25"}, {en:"50", id:"50"}, {en:"100", id:"100"}, {en:"75", id:"75"}], correct: 1, pembahasan: {en:"250 / 5 = 50.", id:"250 / 5 = 50."} },
+            { level: {en:"Medium", id:"Sedang"}, category: {en:"Stickers", id:"Stiker"}, text: {en:"21 packs, each has 13 stickers. Total?", id:"21 pak, tiap pak 13 stiker. Total?"}, options: [{en:"273", id:"273"}, {en:"231", id:"231"}, {en:"210", id:"210"}, {en:"263", id:"263"}], correct: 0, pembahasan: {en:"21 x 13 = 273.", id:"21 x 13 = 273."} },
+            { level: {en:"Medium", id:"Sedang"}, category: {en:"Division", id:"Pembagian"}, text: {en:"What is 252 divided by 4?", id:"Berapa 252 dibagi 4?"}, options: [{en:"53", id:"53"}, {en:"63", id:"63"}, {en:"73", id:"73"}, {en:"64", id:"64"}], correct: 1, pembahasan: {en:"252 / 4 = 63.", id:"252 / 4 = 63."} },
+            { level: {en:"Medium", id:"Sedang"}, category: {en:"Eggs", id:"Telur"}, text: {en:"12 dozen eggs (1 doz = 12). Total?", id:"12 lusin telur (1 lusin = 12). Total?"}, options: [{en:"120", id:"120"}, {en:"144", id:"144"}, {en:"132", id:"132"}, {en:"156", id:"156"}], correct: 1, pembahasan: {en:"12 x 12 = 144.", id:"12 x 12 = 144."} },
+            { level: {en:"Medium", id:"Sedang"}, category: {en:"Group", id:"Kelompok"}, text: {en:"180 marbles for 15 kids. Each?", id:"180 kelereng buat 15 anak. Tiap anak?"}, options: [{en:"10", id:"10"}, {en:"12", id:"12"}, {en:"15", id:"15"}, {en:"20", id:"20"}], correct: 1, pembahasan: {en:"180 / 15 = 12.", id:"180 / 15 = 12."} },
+            { level: {en:"Medium", id:"Sedang"}, category: {en:"Trees", id:"Pohon"}, text: {en:"35 rows, each has 11 trees. Total?", id:"35 baris, tiap baris 11 pohon. Total?"}, options: [{en:"350", id:"350"}, {en:"385", id:"385"}, {en:"405", id:"405"}, {en:"335", id:"335"}], correct: 1, pembahasan: {en:"35 x 11 = 385.", id:"35 x 11 = 385."} },
+            { level: {en:"Medium", id:"Sedang"}, category: {en:"Division", id:"Pembagian"}, text: {en:"What is 336 divided by 12?", id:"Berapa 336 dibagi 12?"}, options: [{en:"28", id:"28"}, {en:"26", id:"26"}, {en:"32", id:"32"}, {en:"24", id:"24"}], correct: 0, pembahasan: {en:"336 / 12 = 28.", id:"336 / 12 = 28."} },
+
+            // PART 3: HARD (21-30)
+            { level: {en:"Hard", id:"Sulit"}, category: {en:"Crates", id:"Peti"}, text: {en:"12 crates x 25 bottles. Share to 4 schools. Each?", id:"12 peti isi 25 botol. Bagi ke 4 sekolah. Tiap sekolah?"}, options: [{en:"75", id:"75"}, {en:"100", id:"100"}, {en:"50", id:"50"}, {en:"60", id:"60"}], correct: 0, pembahasan: {en:"12 x 25 = 300. 300 / 4 = 75.", id:"12 x 25 = 300. 300 / 4 = 75."} },
+            { level: {en:"Hard", id:"Sulit"}, category: {en:"Books", id:"Buku"}, text: {en:"5 shelves x 24 books. Borrow 20. Sisa?", id:"5 rak isi 24 buku. Pinjam 20. Sisa?"}, options: [{en:"120", id:"120"}, {en:"100", id:"100"}, {en:"140", id:"140"}, {en:"80", id:"80"}], correct: 1, pembahasan: {en:"120 - 20 = 100.", id:"120 - 20 = 100."} },
+            { level: {en:"Hard", id:"Sulit"}, category: {en:"Score", id:"Skor"}, text: {en:"Ethan wins 6 (+10), loses 4 (-5). Score?", id:"Ethan menang 6 (+10), kalah 4 (-5). Skor?"}, options: [{en:"40", id:"40"}, {en:"20", id:"20"}, {en:"50", id:"50"}, {en:"60", id:"60"}], correct: 0, pembahasan: {en:"60 - 20 = 40.", id:"60 - 20 = 40."} },
+            { level: {en:"Hard", id:"Sulit"}, category: {en:"Robux", id:"Robux"}, text: {en:"150 Diamonds, buy 2 skins price 40 each. Sisa?", id:"150 Diamond, beli 2 skin harga 40 per skin. Sisa?"}, options: [{en:"70", id:"70"}, {en:"110", id:"110"}, {en:"80", id:"80"}, {en:"90", id:"90"}], correct: 0, pembahasan: {en:"150 - 80 = 70.", id:"150 - 80 = 70."} },
+            { level: {en:"Hard", id:"Sulit"}, category: {en:"Toples", id:"Toples"}, text: {en:"4 jars x 12 cookies. Eat 18. Sisa?", id:"4 toples isi 12 kue. Makan 18. Sisa?"}, options: [{en:"30", id:"30"}, {en:"48", id:"48"}, {en:"20", id:"20"}, {en:"32", id:"32"}], correct: 0, pembahasan: {en:"48 - 18 = 30.", id:"48 - 18 = 30."} },
+            { level: {en:"Hard", id:"Sulit"}, category: {en:"Candy", id:"Permen"}, text: {en:"200 candy / 8 kids. Each gives 5 to sibling. Left?", id:"200 permen / 8 anak. Tiap anak kasih 5 ke adik. Sisa?"}, options: [{en:"20", id:"20"}, {en:"25", id:"25"}, {en:"15", id:"15"}, {en:"10", id:"10"}], correct: 0, pembahasan: {en:"25 - 5 = 20.", id:"25 - 5 = 20."} },
+            { level: {en:"Hard", id:"Sulit"}, category: {en:"Bus", id:"Bus"}, text: {en:"Bus holds 40. 130 students. Buses needed?", id:"Bus muat 40. Ada 130 siswa. Bus butuh?"}, options: [{en:"3", id:"3"}, {en:"4", id:"4"}, {en:"5", id:"5"}, {en:"13", id:"13"}], correct: 1, pembahasan: {en:"130 / 40 = 3 r 10. Need 4.", id:"130 / 40 = 3 sisa 10. Butuh 4."} },
+            { level: {en:"Hard", id:"Sulit"}, category: {en:"Eggs", id:"Telur"}, text: {en:"2 kg eggs (1kg=10). 4 broken. Use 2 per cake x 4. Sisa?", id:"2 kg telur (1kg=10). 4 pecah. Buat 4 kue (2 telur). Sisa?"}, options: [{en:"12", id:"12"}, {en:"8", id:"8"}, {en:"10", id:"10"}, {en:"6", id:"6"}], correct: 1, pembahasan: {en:"(20 - 4) - 8 = 8.", id:"(20 - 4) - 8 = 8."} },
+            { level: {en:"Hard", id:"Sulit"}, category: {en:"Mango", id:"Mangga"}, text: {en:"80 mangoes. 20 rotten. Share to 6 neighbors. Each?", id:"80 mangga. 20 busuk. Bagi ke 6 tetangga. Tiap tetangga?"}, options: [{en:"10", id:"10"}, {en:"12", id:"12"}, {en:"8", id:"8"}, {en:"15", id:"15"}], correct: 0, pembahasan: {en:"(80 - 20) / 6 = 10.", id:"(80 - 20) / 6 = 10."} },
+            { level: {en:"Hard", id:"Sulit"}, category: {en:"Shopping", id:"Belanja"}, text: {en:"Price 15k. Buy 3 pay 50k. Change?", id:"Harga 15rb. Beli 3 bayar 50rb. Kembali?"}, options: [{en:"5,000", id:"5.000"}, {en:"10,000", id:"10.000"}, {en:"15,000", id:"15.000"}, {en:"2,000", id:"2.000"}], correct: 0, pembahasan: {en:"50,000 - 45,000 = 5,000.", id:"50.000 - 45.000 = 5.000."} }
+        ];
+
+        const uiStrings = {
+            en: { title: "Mission: Story Master", welcome: "Master 30 story mysteries!", labelName: "Detective Name", labelGender: "Gender", male: "Male", female: "Female", btnStart: "Start Mission", greeting: "DETECTIVE", retry: "Incorrect! 1 more chance.", analysis: "🔍 Analysis:", back: "Back", next: "Next", finish: "Finish", resultTitle: "Complete!", btnRestart: "Retry", success: "CORRECT!", fail: "INACCURATE", score: "Score", accuracy: "Accuracy", finalMsg: "Incredible, {name}! You solved them all." },
+            id: { title: "Misi: Master Cerita", welcome: "Pecahkan 30 misteri cerita!", labelName: "Nama Detektif", labelGender: "Gender", male: "Laki-laki", female: "Perempuan", btnStart: "Mulai Misi", greeting: "DETEKTIF", retry: "Salah! 1 kesempatan lagi.", analysis: "🔍 Analisis:", back: "Sebelumnya", next: "Selanjutnya", finish: "Selesai", resultTitle: "Misi Selesai!", btnRestart: "Main Lagi", success: "BERHASIL!", fail: "KURANG AKURAT", score: "Skor", accuracy: "Akurasi", finalMsg: "Luar biasa, {name}! Kamu menyelesaikannya." }
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'id' : 'en';
+            updateUI();
+            if (document.getElementById('game-screen').offsetParent !== null) renderQuestion();
+        }
+
+        function updateUI() {
+            const s = uiStrings[currentLang];
+            document.getElementById('ui-title').innerText = s.title;
+            document.getElementById('ui-welcome').innerText = s.welcome;
+            document.getElementById('ui-label-name').innerText = s.labelName;
+            document.getElementById('ui-label-gender').innerText = s.labelGender;
+            document.querySelectorAll('input[name="gender"] + span')[0].innerText = s.male;
+            document.querySelectorAll('input[name="gender"] + span')[1].innerText = s.female;
+            document.getElementById('ui-btn-start').innerText = s.btnStart;
+            document.getElementById('ui-retry-text').innerText = s.retry;
+            document.getElementById('ui-analysis-title').innerText = s.analysis;
+            document.getElementById('ui-result-title').innerText = s.resultTitle;
+            document.getElementById('ui-btn-restart').innerText = s.btnRestart;
+            document.getElementById('ui-score-label').innerText = s.score;
+            document.getElementById('ui-accuracy-label').innerText = s.accuracy;
+            if (playerName) document.getElementById('player-greeting').innerText = `${s.greeting} ${playerName.toUpperCase()}`;
+        }
+
+        function startGame() {
+            playerName = document.getElementById('input-name').value.trim();
+            if (!playerName) { alert("Enter name!"); return; }
+            document.getElementById('start-screen').classList.add('hidden-screen');
+            document.getElementById('game-screen').classList.remove('hidden-screen');
+            updateUI();
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQuestion];
+            const s = uiStrings[currentLang];
+            document.getElementById('level-tag').innerText = q.level[currentLang];
+            document.getElementById('question-category').innerText = q.category[currentLang];
+            document.getElementById('question-text').innerHTML = `<b>${q.text.en}</b><span class="id-text">${q.text.id}</span>`;
+            document.getElementById('question-number').innerText = `${currentQuestion + 1} / ${questions.length}`;
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+            const ansState = userAnswers[currentQuestion];
+
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "card bg-white border-2 border-slate-200 p-4 rounded-xl text-left font-semibold transition-all";
+                if (ansState !== undefined) {
+                    btn.disabled = true;
+                    if (idx === q.correct) btn.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-700');
+                    else if (idx === ansState.choiceIndex && !ansState.correct) btn.classList.add('bg-red-50', 'border-red-500', 'text-red-700');
+                } else {
+                    if (wrongChoices.includes(idx)) { btn.disabled = true; btn.classList.add('bg-red-50', 'opacity-60'); }
+                    else { btn.classList.add('hover:border-blue-500', 'hover:bg-blue-50'); btn.onclick = () => checkAnswer(idx); }
+                }
+                btn.innerHTML = `<span>${opt[currentLang]}</span>`;
+                optionsGrid.appendChild(btn);
+            });
+
+            const container = document.getElementById('pembahasan-container');
+            const alertBox = document.getElementById('retry-alert');
+            if (ansState) {
+                container.classList.remove('hidden');
+                alertBox.classList.add('hidden');
+                const pill = document.getElementById('feedback-pill');
+                pill.innerText = ansState.correct ? s.success : s.fail;
+                pill.className = `inline-block px-4 py-1 rounded-full text-xs font-bold mb-2 ${ansState.correct ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`;
+                document.getElementById('explanation-text').innerText = q.pembahasan[currentLang];
+            } else {
+                container.classList.add('hidden');
+                attemptsCount === 1 ? alertBox.classList.remove('hidden') : alertBox.classList.add('hidden');
+            }
+            document.getElementById('prev-btn').disabled = currentQuestion === 0;
+            document.getElementById('next-btn').innerText = currentQuestion === questions.length - 1 ? s.finish : s.next;
+            document.getElementById('progress').style.width = ((currentQuestion + 1) / questions.length * 100) + '%';
+        }
+
+        function checkAnswer(idx) {
+            const q = questions[currentQuestion];
+            if (idx === q.correct) {
+                userAnswers[currentQuestion] = { choiceIndex: idx, correct: true, attempts: attemptsCount + 1 };
+                attemptsCount = 0; wrongChoices = []; renderQuestion();
+            } else {
+                if (attemptsCount === 0) { attemptsCount++; wrongChoices.push(idx); renderQuestion(); }
+                else { userAnswers[currentQuestion] = { choiceIndex: idx, correct: false, attempts: 2 }; attemptsCount = 0; wrongChoices = []; renderQuestion(); }
+            }
+        }
+
+        function goToNext() {
+            if (userAnswers[currentQuestion] === undefined) return;
+            if (currentQuestion < questions.length - 1) { currentQuestion++; attemptsCount = 0; wrongChoices = []; renderQuestion(); }
+            else showResult();
+        }
+
+        function goToPrev() { if (currentQuestion > 0) { currentQuestion--; attemptsCount = 0; wrongChoices = []; renderQuestion(); } }
+
+        function showResult() {
+            document.getElementById('game-screen').classList.add('hidden-screen');
+            document.getElementById('result-screen').classList.remove('hidden-screen');
+            let score = 0, correct = 0;
+            userAnswers.forEach(a => { if (a && a.correct) { correct++; score += a.attempts === 1 ? 100 : 50; } });
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('final-accuracy').innerText = Math.round((correct / questions.length) * 100) + '%';
+            document.getElementById('final-message').innerText = uiStrings[currentLang].finalMsg.replace("{name}", playerName);
+        }
+        updateUI();
+    </script>
+</body>
+</html>
